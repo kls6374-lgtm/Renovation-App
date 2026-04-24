@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>お部屋スタイル診断</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --primary: #FF8BA7;
+    --bg-color: #FFF3F8;
+    --text-color: #5D4A50;
+    --card-bg: #FFFFFF;
+  }
+
+  body {
+    font-family: 'Zen Maru Gothic', sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    margin: 0;
+    padding: 0;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #app {
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100vh;
+    background-color: var(--bg-color);
+    position: relative;
+    overflow-x: hidden;
+    box-shadow: 0 0 20px rgba(0,0,0,0.05);
+  }
+
+  .screen {
+    display: none;
+    padding: 20px;
+    animation: fadeIn 0.4s ease-out;
+  }
+
+  .screen.active {
+    display: block;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  h1, h2 {
+    text-align: center;
+    color: var(--primary);
+    font-size: 1.4rem;
+    margin-bottom: 24px;
+    line-height: 1.4;
+  }
+
+  /* トップ画面：テイスト選択 */
+  .style-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .style-card {
+    background: var(--card-bg);
+    border-radius: 20px;
+    padding: 24px 10px;
+    text-align: center;
+    box-shadow: 0 8px 16px rgba(255, 139, 167, 0.15);
+    cursor: pointer;
+    transition: transform 0.2s;
+    font-size: 1.1rem;
+    font-weight: bold;
+    border: 2px solid transparent;
+  }
+
+  .style-card:active {
+    transform: scale(0.95);
+  }
+
+  .style-card .icon {
+    font-size: 2.5rem;
+    margin-bottom: 10px;
+    display: block;
+  }
+
+  /* ギャラリー画面 */
+  .photo-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .photo-card {
+    background: var(--card-bg);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+
+  .photo-card:active {
+    transform: scale(0.95);
+  }
+
+  .photo-card img {
+    width: 100%;
+    height: 140px;
+    object-fit: cover;
+    display: block;
+  }
+
+  /* 詳細画面 */
+  .detail-image-container {
+    width: 100%;
+    border-radius: 20px;
+    overflow: hidden;
+    margin-bottom: 20px;
+    box-shadow: 0 6px 15px rgba(0,0,0,0.1);
+  }
+
+  .detail-image-container img {
+    width: 100%;
+    height: 250px;
+    object-fit: cover;
+    display: block;
+  }
+
+  .detail-text-card {
+    background: var(--card-bg);
+    padding: 24px;
+    border-radius: 20px;
+    box-shadow: 0 8px 20px rgba(255, 139, 167, 0.1);
+    line-height: 1.8;
+    font-size: 1.05rem;
+  }
+
+  /* 共通ボタン */
+  .back-btn {
+    background: #ffffff;
+    border: 2px solid var(--primary);
+    color: var(--primary);
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-weight: bold;
+    font-family: inherit;
+    cursor: pointer;
+    margin-bottom: 20px;
+    display: inline-flex;
+    align-items: center;
+    box-shadow: 0 4px 6px rgba(255, 139, 167, 0.1);
+  }
+
+  .back-btn:active {
+    transform: scale(0.95);
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div id="screen-top" class="screen active">
+    <h1>どんなお部屋が好きですか？<br>気になるスタイルをタップ！</h1>
+    <div class="style-grid" id="style-grid">
+      </div>
+  </div>
+
+  <div id="screen-gallery" class="screen">
+    <button class="back-btn" onclick="goTop()">◀ もどる</button>
+    <h2 id="gallery-title"></h2>
+    <div class="photo-grid" id="photo-grid">
+      </div>
+  </div>
+
+  <div id="screen-detail" class="screen">
+    <button class="back-btn" onclick="goGallery()">◀ 一覧へもどる</button>
+    <div class="detail-image-container">
+      <img id="detail-img" src="" alt="施工事例">
+    </div>
+    <div class="detail-text-card">
+      <p id="detail-text"></p>
+    </div>
+  </div>
+</div>
+
+<script>
+  // 施工事例のデータ
+  const data = {
+    natural: {
+      title: "ナチュラル",
+      icon: "🌿",
+      color: "#88D49E",
+      items: [
+        { img: "https://loremflickr.com/400/300/interior,wood?random=1", text: "無垢材のフローリングと白い壁が特徴の、明るく開放的なリビング。家族が自然と集まる温かい空間です。" },
+        { img: "https://loremflickr.com/400/300/interior,wood?random=2", text: "観葉植物の緑が映えるダイニングキッチン。朝の光を浴びながら気持ちよく朝食をとることができます。" },
+        { img: "https://loremflickr.com/400/300/interior,wood?random=3", text: "木の質感を活かした造作家具を配置。収納力とデザイン性を両立させたナチュラルな寝室です。" },
+        { img: "https://loremflickr.com/400/300/interior,wood?random=4", text: "リネン素材のカーテンが風に揺れる、心地よいサンルーム。休日のリラックスタイムにぴったりです。" },
+        { img: "https://loremflickr.com/400/300/interior,wood?random=5", text: "パイン材を使用したキッチンカウンター。お子様と一緒に料理を楽しめる広々とした設計になっています。" },
+        { img: "https://loremflickr.com/400/300/interior,wood?random=6", text: "梁を見せることで天井を高く見せたリビング。自然素材に包まれて深呼吸したくなるようなお部屋です。" }
+      ]
+    },
+    antique: {
+      title: "アンティーク",
+      icon: "🕰️",
+      color: "#D4A373",
+      items: [
+        { img: "https://loremflickr.com/400/300/interior,antique?random=1", text: "時を経た味わいのある古材をアクセントにしたリビング。真鍮の照明がレトロな雰囲気を引き立てます。" },
+        { img: "https://loremflickr.com/400/300/interior,antique?random=2", text: "ステンドグラスのドアが目を引く玄関ホール。お家に入るたびにアンティークの世界観に浸れます。" },
+        { img: "https://loremflickr.com/400/300/interior,antique?random=3", text: "アンティーク家具が似合う、くすみカラーの壁紙を使った書斎。静かに読書を楽しむための特別な空間。" },
+        { img: "https://loremflickr.com/400/300/interior,antique?random=4", text: "エイジング加工を施したキッチン扉。まるでヨーロッパの古いお家のような、温かみのある台所です。" },
+        { img: "https://loremflickr.com/400/300/interior,antique?random=5", text: "重厚感のあるレザーソファと、柄の入ったペルシャ絨毯が調和する、落ち着いた大人のリビングルーム。" },
+        { img: "https://loremflickr.com/400/300/interior,antique?random=6", text: "タイル張りの洗面台とアンティーク調のミラー。毎日の身支度が少し特別に感じるサニタリールームです。" }
+      ]
+    },
+    industrial: {
+      title: "インダストリアル",
+      icon: "⚙️",
+      color: "#6B705C",
+      items: [
+        { img: "https://loremflickr.com/400/300/interior,industrial?random=1", text: "コンクリート打ちっぱなしの壁とアイアンの家具を組み合わせた、無骨でかっこいいリビング空間。" },
+        { img: "https://loremflickr.com/400/300/interior,industrial?random=2", text: "むき出しの配管をあえてデザインの一部として見せた天井。ブルックリンスタイルを意識した設計です。" },
+        { img: "https://loremflickr.com/400/300/interior,industrial?random=3", text: "ステンレスキッチンと古材のカウンターのコントラストが美しい、カフェのようなダイニング。" },
+        { img: "https://loremflickr.com/400/300/interior,industrial?random=4", text: "ブラックのアイアンフレームを使った室内窓。空間を仕切りつつも、開放感を保つ工夫がされています。" },
+        { img: "https://loremflickr.com/400/300/interior,industrial?random=5", text: "ヴィンテージ感のあるレザーソファを主役にした土間リビング。趣味の自転車やDIYグッズも置けます。" },
+        { img: "https://loremflickr.com/400/300/interior,industrial?random=6", text: "レンガ調のアクセントクロスに、エジソンバルブの照明が光る、秘密基地のようなワークスペース。" }
+      ]
+    },
+    japanese: {
+      title: "和モダン",
+      icon: "🍵",
+      color: "#A3B18A",
+      items: [
+        { img: "https://loremflickr.com/400/300/interior,japanese?random=1", text: "縁なしの琉球畳を敷いた小上がりスペース。リビングと一体化させ、くつろぎの和の空間を演出しました。" },
+        { img: "https://loremflickr.com/400/300/interior,japanese?random=2", text: "障子から差し込む柔らかな光が美しい和室。モダンな照明を合わせることで、現代の暮らしにフィットします。" },
+        { img: "https://loremflickr.com/400/300/interior,japanese?random=3", text: "無垢材と和紙の壁紙を使用した寝室。旅館のような落ち着きがあり、一日の疲れを癒してくれます。" },
+        { img: "https://loremflickr.com/400/300/interior,japanese?random=4", text: "格子戸を設けた玄関アプローチ。外からの視線を優しく遮りつつ、風情のある入り口に仕上がりました。" },
+        { img: "https://loremflickr.com/400/300/interior,japanese?random=5", text: "天然石風のタイルを使用した造作風呂。自宅にいながら温泉宿に来たかのようなリラックスタイムを。" },
+        { img: "https://loremflickr.com/400/300/interior,japanese?random=6", text: "和のテイストを取り入れたダイニング。低い重心の家具を選ぶことで、空間が広く見えます。" }
+      ]
+    },
+    hotel: {
+      title: "ホテルライク",
+      icon: "✨",
+      color: "#9A8C98",
+      items: [
+        { img: "https://loremflickr.com/400/300/interior,luxury?random=1", text: "大理石調の床と間接照明がラグジュアリーな雰囲気を醸し出すリビング。非日常を日常にするデザインです。" },
+        { img: "https://loremflickr.com/400/300/interior,luxury?random=2", text: "生活感を隠す壁面収納で、常にスッキリと片付いた状態をキープできる、スマートなダイニングキッチン。" },
+        { img: "https://loremflickr.com/400/300/interior,luxury?random=3", text: "ゆったりとしたキングサイズベッドが置ける、カーペット敷きの寝室。極上の眠りを追求した空間です。" },
+        { img: "https://loremflickr.com/400/300/interior,luxury?random=4", text: "ガラス張りのバスルームと、ホテル仕様の洗面台。水回りの高級感に徹底的にこだわりました。" },
+        { img: "https://loremflickr.com/400/300/interior,luxury?random=5", text: "ダークトーンでまとめたシックな書斎。ダウンライトの光が、集中力を高める落ち着いた空間を作ります。" },
+        { img: "https://loremflickr.com/400/300/interior,luxury?random=6", text: "エコカラットの壁とシームレスな間接照明。シンプルながらも素材の良さが際立つ上質なエントランス。" }
+      ]
+    },
+    nordic: {
+      title: "北欧",
+      icon: "🦌",
+      color: "#8ECAE6",
+      items: [
+        { img: "https://loremflickr.com/400/300/interior,scandinavian?random=1", text: "白とライトグレーを基調に、パステルカラーをアクセントに入れた北欧スタイルの明るいリビング。" },
+        { img: "https://loremflickr.com/400/300/interior,scandinavian?random=2", text: "特徴的なデザインのペンダントライトが食卓を照らすダイニング。家族との会話が弾むレイアウトです。" },
+        { img: "https://loremflickr.com/400/300/interior,scandinavian?random=3", text: "幾何学模様のラグとアッシュ材の家具がマッチするお部屋。冬の長い北欧の知恵を取り入れた温かい空間。" },
+        { img: "https://loremflickr.com/400/300/interior,scandinavian?random=4", text: "壁の一部にマリメッコなどの北欧柄クロスを採用。遊び心があり、見るたびに元気をもらえるデザインです。" },
+        { img: "https://loremflickr.com/400/300/interior,scandinavian?random=5", text: "白樺風のフローリングを使用した明るい子供部屋。シンプルなので成長に合わせてインテリアを変えられます。" },
+        { img: "https://loremflickr.com/400/300/interior,scandinavian?random=6", text: "タイル張りの可愛いキッチン。お気に入りの北欧食器を飾って見せる収納（オープン棚）を取り入れました。" }
+      ]
+    }
+  };
+
+  let currentCategory = "";
+
+  // 初期化：スタイル選択ボタンを生成
+  function init() {
+    const styleGrid = document.getElementById("style-grid");
+    for (const [key, value] of Object.entries(data)) {
+      const card = document.createElement("div");
+      card.className = "style-card";
+      card.style.color = value.color;
+      card.innerHTML = `<span class="icon">${value.icon}</span>${value.title}`;
+      card.onclick = () => openGallery(key);
+      styleGrid.appendChild(card);
+    }
+  }
+
+  // 画面切り替え用の関数
+  function showScreen(screenId) {
+    document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+    document.getElementById(screenId).classList.add('active');
+    window.scrollTo(0, 0);
+  }
+
+  function goTop() {
+    showScreen("screen-top");
+  }
+
+  function goGallery() {
+    showScreen("screen-gallery");
+  }
+
+  // ギャラリーを開く
+  function openGallery(category) {
+    currentCategory = category;
+    const catData = data[category];
+    
+    document.getElementById("gallery-title").innerHTML = `${catData.icon} ${catData.title} の施工事例`;
+    document.getElementById("gallery-title").style.color = catData.color;
+
+    const photoGrid = document.getElementById("photo-grid");
+    photoGrid.innerHTML = ""; // クリア
+
+    catData.items.forEach((item, index) => {
+      const card = document.createElement("div");
+      card.className = "photo-card";
+      card.innerHTML = `<img src="${item.img}" alt="施工事例 ${index+1}">`;
+      card.onclick = () => openDetail(index);
+      photoGrid.appendChild(card);
+    });
+
+    showScreen("screen-gallery");
+  }
+
+  // 詳細を開く
+  function openDetail(index) {
+    const item = data[currentCategory].items[index];
+    document.getElementById("detail-img").src = item.img;
+    document.getElementById("detail-text").textContent = item.text;
+    showScreen("screen-detail");
+  }
+
+  // 実行
+  init();
+
+</script>
+</body>
+</html>
